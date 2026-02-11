@@ -1,168 +1,111 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { fetchStudents, updateStudentProfile } from "../services/api";
 
 const Dashboard = () => {
-  const { user, logout } = useContext(AuthContext);
-  const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { user, logout, updateUserState } = useContext(AuthContext);
 
-  const handleLogout = () => {
-    logout();
-    navigate("/");
+  // If user role is educator, show Student List
+  if (user?.role === "educator") {
+    return <EducatorDashboard user={user} logout={logout} />;
+  }
+
+  // Otherwise, show Student Profile
+  return <StudentDashboard user={user} logout={logout} updateUserState={updateUserState} />;
+};
+
+/* --- EDUCATOR VIEW --- */
+const EducatorDashboard = ({ user, logout }) => {
+  const [students, setStudents] = useState([]);
+  const [selectedStudent, setSelectedStudent] = useState(null);
+
+  useEffect(() => {
+    const getStudents = async () => {
+      try {
+        const { data } = await fetchStudents();
+        setStudents(data);
+      } catch (err) {
+        console.error("Failed to fetch students");
+      }
+    };
+    getStudents();
+  }, []);
+
+  return (
+    <div style={{ padding: "20px" }}>
+      <h2>Educator Dashboard</h2>
+      <p>Welcome, Professor {user.name}</p>
+      <button onClick={logout}>Logout</button>
+      <hr />
+      <div style={{ display: "flex", gap: "20px" }}>
+        <div style={{ flex: 1 }}>
+          <h3>All Registered Students</h3>
+          {students.map((s) => (
+            <div 
+              key={s._id} 
+              onClick={() => setSelectedStudent(s)}
+              style={{ padding: "10px", border: "1px solid #ddd", cursor: "pointer", marginBottom: "5px" }}
+            >
+              {s.name} ({s.email})
+            </div>
+          ))}
+        </div>
+        <div style={{ flex: 1, border: "1px solid #333", padding: "10px" }}>
+          {selectedStudent ? (
+            <div>
+              <h3>Student Details</h3>
+              <p><strong>Name:</strong> {selectedStudent.name}</p>
+              <p><strong>Email:</strong> {selectedStudent.email}</p>
+              <p><strong>Phone:</strong> {selectedStudent.profile?.phone || "N/A"}</p>
+              <p><strong>Bio:</strong> {selectedStudent.profile?.bio || "No bio added"}</p>
+            </div>
+          ) : <p>Select a student to see their full profile</p>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* --- STUDENT VIEW --- */
+const StudentDashboard = ({ user, logout, updateUserState }) => {
+  const [formData, setFormData] = useState({
+    name: user.name,
+    phone: user.profile?.phone || "",
+    address: user.profile?.address || "",
+    bio: user.profile?.bio || ""
+  });
+
+  const handleUpdate = async () => {
+    try {
+      const { data } = await updateStudentProfile(formData);
+      updateUserState(data); // Update local state so UI refreshes
+      alert("Profile updated successfully!");
+    } catch (err) {
+      alert("Update failed");
+    }
   };
 
   return (
-    <div style={styles.app}>
-      {/* NAVBAR */}
-      <nav style={styles.navbar}>
-        <div style={styles.logo}>MyWebsite</div>
-
-        <div
-          style={{
-            ...styles.navLinks,
-            ...(menuOpen ? styles.mobileMenu : {}),
-          }}
-        >
-          <span style={styles.link}>Home</span>
-          <span style={styles.link}>About Us</span>
-          <span style={styles.link}>Contact Us</span>
-          <span style={styles.link}>Pages</span>
-
-          {user ? (
-            <button style={styles.logoutBtn} onClick={handleLogout}>
-              Logout
-            </button>
-          ) : (
-            <button
-              style={styles.loginBtn}
-              onClick={() => navigate("/")}
-            >
-              Login
-            </button>
-          )}
-        </div>
-
-        {/* Mobile Toggle */}
-        <div
-          style={styles.menuIcon}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          ☰
-        </div>
-      </nav>
-
-      {/* MAIN CONTENT */}
-      <main style={styles.main}>
-        <h1 style={styles.heading}>
-          Welcome {user ? user.name : "Guest"}
-        </h1>
-        <p style={styles.text}>
-          This is a fully responsive, dynamic MERN website UI with
-          authentication.
-        </p>
-      </main>
+    <div style={{ padding: "20px" }}>
+      <h2>Student Dashboard</h2>
+      <p>Welcome, {user.name}</p>
+      <button onClick={logout}>Logout</button>
+      <hr />
+      <div style={{ maxWidth: "400px" }}>
+        <h3>My Profile (Edit your details)</h3>
+        <label>Name:</label>
+        <input style={{display: 'block', marginBottom: '10px'}} value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} />
+        
+        <label>Phone:</label>
+        <input style={{display: 'block', marginBottom: '10px'}} value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} />
+        
+        <label>Bio:</label>
+        <textarea style={{display: 'block', marginBottom: '10px', width: '100%'}} value={formData.bio} onChange={(e) => setFormData({...formData, bio: e.target.value})} />
+        
+        <button onClick={handleUpdate}>Save Changes</button>
+      </div>
     </div>
   );
 };
 
 export default Dashboard;
-
-/* ====================== STYLES ====================== */
-
-const styles = {
-  app: {
-    minHeight: "100vh",
-    width: "100%",
-    backgroundColor: "#f8fafc",
-  },
-
-  navbar: {
-    width: "100%",
-    height: "64px",
-    backgroundColor: "#0f172a",
-    color: "#fff",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "0 24px",
-    position: "relative",
-  },
-
-  logo: {
-    fontSize: "22px",
-    fontWeight: "bold",
-  },
-
-  navLinks: {
-    display: "flex",
-    alignItems: "center",
-    gap: "20px",
-  },
-
-  link: {
-    cursor: "pointer",
-    fontSize: "16px",
-  },
-
-  loginBtn: {
-    padding: "8px 16px",
-    borderRadius: "6px",
-    border: "none",
-    backgroundColor: "#2563eb",
-    color: "#fff",
-    cursor: "pointer",
-  },
-
-  logoutBtn: {
-    padding: "8px 16px",
-    borderRadius: "6px",
-    border: "none",
-    backgroundColor: "#dc2626",
-    color: "#fff",
-    cursor: "pointer",
-  },
-
-  menuIcon: {
-    display: "none",
-    fontSize: "26px",
-    cursor: "pointer",
-  },
-
-  main: {
-    width: "100%",
-    padding: "60px 24px",
-  },
-
-  heading: {
-    fontSize: "36px",
-    marginBottom: "12px",
-  },
-
-  text: {
-    fontSize: "18px",
-    color: "#475569",
-    maxWidth: "700px",
-  },
-
-  /* MOBILE */
-  mobileMenu: {
-    position: "absolute",
-    top: "64px",
-    left: 0,
-    width: "100%",
-    backgroundColor: "#0f172a",
-    flexDirection: "column",
-    padding: "20px",
-  },
-
-  /* RESPONSIVE */
-  "@media (max-width: 768px)": {
-    navLinks: {
-      display: "none",
-    },
-    menuIcon: {
-      display: "block",
-    },
-  },
-};

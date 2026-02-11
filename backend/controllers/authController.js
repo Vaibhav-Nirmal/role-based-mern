@@ -2,7 +2,7 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-// ================= REGISTER =================
+// ================= REGISTER (Default role is student) =================
 exports.registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -23,6 +23,7 @@ exports.registerUser = async (req, res) => {
       name,
       email,
       password: hashedPassword,
+      role: "student", // Explicitly setting role
       authType: "local",
     });
 
@@ -32,7 +33,7 @@ exports.registerUser = async (req, res) => {
   }
 };
 
-// ================= LOGIN =================
+// ================= LOGIN (Sending Role to Frontend) =================
 exports.loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -48,7 +49,7 @@ exports.loginUser = async (req, res) => {
     }
 
     const token = jwt.sign(
-      { userId: user._id },
+      { userId: user._id, role: user.role }, // Adding role to token
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
@@ -59,6 +60,8 @@ exports.loginUser = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        role: user.role, // Sending role for frontend logic
+        profile: user.profile, // Sending profile details
       },
     });
   } catch (error) {
@@ -66,29 +69,56 @@ exports.loginUser = async (req, res) => {
   }
 };
 
-// ================= GOOGLE LOGIN (AUTO REGISTER + LOGIN) =================
+// ================= UPDATE PROFILE (For Students) =================
+exports.updateProfile = async (req, res) => {
+  try {
+    const { name, phone, address, bio } = req.body;
+    
+    // Find user and update their profile object
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.userId, 
+      { 
+        name,
+        profile: { phone, address, bio } 
+      },
+      { new: true }
+    ).select("-password");
+
+    res.json(updatedUser);
+  } catch (error) {
+    res.status(500).json({ message: "Error updating profile" });
+  }
+};
+
+// ================= GET ALL STUDENTS (For Educator) =================
+exports.getAllStudents = async (req, res) => {
+  try {
+    // Fetch only users who are students
+    const students = await User.find({ role: "student" }).select("-password");
+    res.json(students);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching students" });
+  }
+};
+
+// ================= GOOGLE LOGIN =================
 exports.googleLogin = async (req, res) => {
   try {
     const { name, email } = req.body;
-
-    if (!email) {
-      return res.status(400).json({ message: "Email is required" });
-    }
-
     let user = await User.findOne({ email });
 
-    // 🔹 AUTO REGISTER if user does not exist
     if (!user) {
       user = await User.create({
         name,
         email,
         password: null,
+        role: "student",
         authType: "google",
       });
     }
 
     const token = jwt.sign(
-      { userId: user._id },
+      { userId: user._id, role: user.role },
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
@@ -99,10 +129,11 @@ exports.googleLogin = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        role: user.role,
+        profile: user.profile
       },
     });
   } catch (error) {
-    console.error("Google Login Error:", error);
     res.status(500).json({ message: "Google login failed" });
   }
 };
