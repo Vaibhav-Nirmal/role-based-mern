@@ -7,7 +7,6 @@ const Register = () => {
     name: "",
     email: "",
     password: "",
-    // NEW student-specific fields
     studentClass: "",
     division: "",
     rollNumber: "",
@@ -18,8 +17,6 @@ const Register = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      // Sending all data to the backend
-      // Note: Backend profile object will be constructed from these fields
       const payload = {
         name: formData.name,
         email: formData.email,
@@ -31,45 +28,109 @@ const Register = () => {
           address: formData.address
         }
       };
+      
       await registerUser(payload);
       alert("Registration Successful!");
-      navigate("/");
+      navigate("/"); 
     } catch (error) {
       alert(error.response?.data?.message || "Registration Failed");
     }
   };
 
   return (
-    <div className="auth-container">
-      <form onSubmit={handleSubmit} className="auth-form">
-        <h2>Student Registration</h2>
-        <input type="text" placeholder="Full Name" required 
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+    <div className="register-container">
+      <div className="register-card">
+        <h2 className="auth-title">Student Registration</h2>
+        <p className="auth-subtitle">Create your account to join the platform</p>
         
-        <input type="email" placeholder="Email" required 
-          onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
-        
-        <input type="password" placeholder="Password" required 
-          onChange={(e) => setFormData({ ...formData, password: e.target.value })} />
+        <form onSubmit={handleSubmit}>
+          <div className="register-grid">
+            <div className="input-group">
+              <label className="input-label">Full Name</label>
+              <input 
+                className="input-field" 
+                type="text" 
+                placeholder="Enter your full name"
+                required 
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })} 
+              />
+            </div>
 
-        {/* Student Specific Fields */}
-        <div className="extra-fields">
-          <input type="text" placeholder="Class (e.g. 10th)" required 
-            onChange={(e) => setFormData({ ...formData, studentClass: e.target.value })} />
-          
-          <input type="text" placeholder="Division (e.g. A)" required 
-            onChange={(e) => setFormData({ ...formData, division: e.target.value })} />
-          
-          <input type="text" placeholder="Roll Number" required 
-            onChange={(e) => setFormData({ ...formData, rollNumber: e.target.value })} />
-          
-          <textarea placeholder="Full Address" required 
-            onChange={(e) => setFormData({ ...formData, address: e.target.value })} />
-        </div>
+            <div className="input-group">
+              <label className="input-label">Email</label>
+              <input 
+                className="input-field" 
+                type="email" 
+                placeholder="Enter your email"
+                required 
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })} 
+              />
+            </div>
 
-        <button type="submit">Register</button>
-        <p onClick={() => navigate("/")}>Already have an account? Login</p>
-      </form>
+            <div className="input-group full-width">
+              <label className="input-label">Password</label>
+              <input 
+                className="input-field" 
+                type="password" 
+                placeholder="Create a password"
+                required 
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })} 
+              />
+            </div>
+
+            <div className="input-group">
+              <label className="input-label">Class</label>
+              <input 
+                className="input-field" 
+                type="text" 
+                placeholder="e.g. 10th"
+                required 
+                onChange={(e) => setFormData({ ...formData, studentClass: e.target.value })} 
+              />
+            </div>
+
+            <div className="input-group">
+              <label className="input-label">Roll Number</label>
+              <input 
+                className="input-field" 
+                type="text" 
+                placeholder="Enter roll number"
+                required 
+                onChange={(e) => setFormData({ ...formData, rollNumber: e.target.value })} 
+              />
+            </div>
+
+            <div className="input-group full-width">
+              <label className="input-label">Division</label>
+              <input 
+                className="input-field" 
+                type="text" 
+                placeholder="e.g. A"
+                required 
+                onChange={(e) => setFormData({ ...formData, division: e.target.value })} 
+              />
+            </div>
+
+            <div className="input-group full-width">
+              <label className="input-label">Full Address</label>
+              <textarea 
+                className="input-field" 
+                placeholder="Enter your complete address"
+                style={{ height: '80px', resize: 'none' }}
+                required 
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })} 
+              />
+            </div>
+          </div>
+
+          <button className="btn-primary" type="submit">Create Account</button>
+          
+          <div className="register-footer">
+            Already have an account? 
+            <span className="register-link" onClick={() => navigate("/")}> Login</span>
+          </div>
+        </form>
+      </div>
     </div>
   );
 };
